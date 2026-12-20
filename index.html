@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Satu Data Kabupaten Pasaman</title>
+  <link rel="icon" href="logo-pasaman.png" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: { extend: { fontFamily: { sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'] } } }
+    };
+  </script>
+  <style>
+    .hero-bg {
+      background-image:
+        linear-gradient(to bottom, rgba(15,23,42,.55), rgba(15,23,42,.7)),
+        url('background.webp');
+      background-size: cover;
+      background-position: center;
+      background-color: #14263d;
+    }
+    .glass {
+      background: rgba(255,255,255,.12);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255,255,255,.2);
+    }
+  </style>
+</head>
+<body class="font-sans antialiased">
+
+  <section class="hero-bg relative min-h-screen text-white flex flex-col">
+
+    <!-- NAVBAR -->
+    <header class="relative z-30 px-4 sm:px-6 pt-4">
+      <nav class="glass rounded-xl px-3 sm:px-4 py-2 flex items-center justify-between gap-3 max-w-6xl mx-auto">
+
+        <!-- Logo -->
+        <a href="#" class="flex items-center gap-2.5 shrink-0">
+          <img src="logo-pasaman.png" alt="Logo Kabupaten Pasaman" class="h-9 w-auto" />
+          <span class="text-base font-semibold leading-tight" style="font-family: Georgia, 'Times New Roman', serif;">Pasaman</span>
+        </a>
+
+        <!-- Menu desktop -->
+        <ul class="hidden lg:flex items-center gap-1 text-sm font-medium whitespace-nowrap">
+          <li><a href="#" class="block px-3.5 py-2 rounded-lg bg-white/25">Beranda</a></li>
+          <li class="relative">
+            <button id="infografisBtn" class="flex items-center gap-1 px-3 py-2 rounded-lg hover:bg-white/15 transition">
+              Infografis
+              <svg class="w-4 h-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="m5 8 5 5 5-5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <div id="infografisMenu" class="hidden absolute left-0 top-full mt-2 w-48 rounded-lg bg-white text-slate-800 text-sm shadow-xl overflow-hidden">
+              <a href="#" class="block px-4 py-2 hover:bg-slate-100">Kependudukan</a>
+              <a href="#" class="block px-4 py-2 hover:bg-slate-100">Ekonomi</a>
+              <a href="#" class="block px-4 py-2 hover:bg-slate-100">Pendidikan</a>
+              <a href="#" class="block px-4 py-2 hover:bg-slate-100">Kesehatan</a>
+            </div>
+          </li>
+          <li><a href="#" class="block px-3 py-2 rounded-lg hover:bg-white/15 transition">Organizations</a></li>
+          <li><a href="#" class="block px-3 py-2 rounded-lg hover:bg-white/15 transition">Data Keuangan</a></li>
+          <li><a href="#" class="block px-3 py-2 rounded-lg hover:bg-white/15 transition">Data Sektoral</a></li>
+          <li><a href="#" class="block px-3 py-2 rounded-lg hover:bg-white/15 transition">Data Geospasial</a></li>
+          <li>
+            <a href="https://data.pasamankab.go.id/" class="flex items-center gap-2 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 transition">
+              Portal Satu Data
+              <svg class="w-3.5 h-3.5" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 3h6v6M17 3 9 11M8 5H4v11h11v-4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+          </li>
+        </ul>
+
+        <div class="flex items-center gap-2">
+          <a href="#" class="hidden sm:inline-block px-5 py-2 rounded-lg bg-white text-slate-900 text-sm font-semibold hover:bg-slate-100 transition">Login</a>
+          <button id="menuBtn" class="lg:hidden p-2 rounded-lg hover:bg-white/15" aria-label="Menu">
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+      </nav>
+
+      <!-- Menu mobile -->
+      <div id="mobileMenu" class="hidden lg:hidden glass rounded-xl mt-2 p-2 max-w-6xl mx-auto text-sm font-medium">
+        <a href="#" class="block px-4 py-2.5 rounded-lg bg-white/25">Beranda</a>
+        <a href="#" class="block px-4 py-2.5 rounded-lg hover:bg-white/15">Infografis</a>
+        <a href="#" class="block px-4 py-2.5 rounded-lg hover:bg-white/15">Organizations</a>
+        <a href="#" class="block px-4 py-2.5 rounded-lg hover:bg-white/15">Data Keuangan</a>
+        <a href="#" class="block px-4 py-2.5 rounded-lg hover:bg-white/15">Data Sektoral</a>
+        <a href="#" class="block px-4 py-2.5 rounded-lg hover:bg-white/15">Data Geospasial</a>
+        <a href="#" class="block px-4 py-2.5 rounded-lg bg-indigo-600 mt-1">Portal Satu Data ↗</a>
+        <a href="#" class="block px-4 py-2.5 rounded-lg bg-white text-slate-900 font-semibold mt-1 text-center">Login</a>
+      </div>
+    </header>
+
+    <!-- HERO -->
+    <main class="relative z-10 flex-1 flex flex-col items-center justify-center px-4 text-center pb-16">
+      <h1 class="text-3xl sm:text-4xl lg:text-5xl font-semibold tracking-tight drop-shadow-lg">Satu Data Kabupaten Pasaman</h1>
+      <p class="mt-4 max-w-xl text-sm sm:text-base text-white/90 drop-shadow">
+        Portal terpadu informasi dan urusan pemerintahan. Temukan data yang Anda butuhkan dengan cepat dan akurat.
+      </p>
+
+      <!-- Search -->
+      <form action="#" method="get" class="mt-8 w-full max-w-2xl bg-white/95 rounded-2xl p-2 pl-4 flex items-center gap-2 shadow-xl">
+        <svg class="w-5 h-5 text-slate-500 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5" stroke-linecap="round"/></svg>
+        <input type="text" name="q" placeholder="Cari data urusan pemerintahan..." class="flex-1 min-w-0 bg-transparent text-sm sm:text-base text-slate-800 placeholder-slate-400 py-2 focus:outline-none" />
+        <button type="submit" class="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm sm:text-base font-semibold transition">Cari</button>
+      </form>
+    </main>
+
+    <!-- Pencarian populer -->
+    <div class="absolute bottom-4 right-4 sm:bottom-6 sm:right-6 z-20">
+      <div id="popularList" class="hidden mb-2 w-56 rounded-xl bg-white text-slate-800 text-sm shadow-xl overflow-hidden">
+        <a href="#" class="block px-4 py-2.5 hover:bg-slate-100">Jumlah penduduk</a>
+        <a href="#" class="block px-4 py-2.5 hover:bg-slate-100">APBD</a>
+        <a href="#" class="block px-4 py-2.5 hover:bg-slate-100">Angka kemiskinan</a>
+        <a href="#" class="block px-4 py-2.5 hover:bg-slate-100">Peta wilayah</a>
+      </div>
+      <button id="popularBtn" class="glass flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-medium hover:bg-white/20 transition ml-auto">
+        <svg class="w-4 h-4 text-yellow-400" viewBox="0 0 24 24" fill="currentColor"><path d="m12 2.5 2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9L12 2.5Z"/></svg>
+        Pencarian Populer
+      </button>
+    </div>
+  </section>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    $('menuBtn').addEventListener('click', () => $('mobileMenu').classList.toggle('hidden'));
+    $('infografisBtn').addEventListener('click', (e) => { e.stopPropagation(); $('infografisMenu').classList.toggle('hidden'); });
+    $('popularBtn').addEventListener('click', (e) => { e.stopPropagation(); $('popularList').classList.toggle('hidden'); });
+    document.addEventListener('click', () => { $('infografisMenu').classList.add('hidden'); $('popularList').classList.add('hidden'); });
+  </script>
+</body>
+</html>
