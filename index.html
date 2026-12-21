@@ -1,22 +1,35 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" class="scroll-smooth">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Portal Satu Data Kabupaten Pasaman — data publik pemerintahan daerah." />
   <title>Satu Data Kabupaten Pasaman</title>
   <link rel="icon" href="logo-pasaman.png" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script>
     tailwind.config = {
-      theme: { extend: { fontFamily: { sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'] } } }
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'] },
+          colors: {
+            brand: {
+              50: '#f0fdf4', 100: '#dcfce7', 200: '#bbf7d0', 300: '#86efac',
+              400: '#4ade80', 500: '#22c55e', 600: '#16a34a', 700: '#15803d',
+              800: '#166534', 900: '#14532d',
+            },
+          },
+        },
+      },
     };
   </script>
   <style>
     .hero-bg {
       background-image:
-        linear-gradient(to bottom, rgba(15,23,42,.55), rgba(15,23,42,.7)),
+        linear-gradient(180deg, rgba(15,23,42,.62) 0%, rgba(15,23,42,.78) 100%),
         url('background.webp');
       background-size: cover;
       background-position: center;
@@ -24,14 +37,63 @@
     }
     .glass {
       background: rgba(255,255,255,.12);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border: 1px solid rgba(255,255,255,.2);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255,255,255,.18);
+    }
+    .num { font-variant-numeric: tabular-nums; }
+
+    .scroll-slim::-webkit-scrollbar { height: 8px; width: 8px; }
+    .scroll-slim::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    .scroll-slim::-webkit-scrollbar-track { background: transparent; }
+
+    .skeleton {
+      background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.4s infinite linear;
+      border-radius: 6px;
+    }
+    @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+    /* ---------- Tabel data: grid, zebra, sticky ---------- */
+    #dataBody tr:nth-child(even) { background-color: #f8fafc; }
+    #dataBody tr:hover { background-color: #f0fdf4; }
+
+    #dataHead th,
+    #dataBody td { border-right: 1px solid #e2e8f0; }
+    #dataHead th:last-child,
+    #dataBody td:last-child { border-right: 0; }
+
+    #dataHead th { border-bottom: 2px solid #cbd5e1; }
+    #dataBody tr { border-bottom: 1px solid #e2e8f0; }
+    #dataBody tr:last-child { border-bottom: 0; }
+
+    #dataBody td.num,
+    #dataHead th.num { text-align: right; font-variant-numeric: tabular-nums; }
+
+    /* Kolom angka diberi lebar wajar agar tidak menarik ruang berlebih */
+    #dataHead th.num { width: 8rem; }
+
+    #dataBody td.no-col,
+    #dataHead th.no-col {
+      width: 3.5rem;
+      text-align: center;
+      color: #64748b;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Baris total (kalau ada) */
+    #dataBody tr.total-row td {
+      background-color: #f0fdf4;
+      font-weight: 600;
+      border-top: 2px solid #86efac;
     }
   </style>
 </head>
-<body class="font-sans antialiased">
 
+<body class="font-sans antialiased bg-slate-50 text-slate-800">
+
+  <!-- ============================ HERO + NAVBAR ============================ -->
   <section class="hero-bg relative min-h-screen text-white flex flex-col">
 
     <!-- NAVBAR -->
@@ -87,24 +149,47 @@
         <a href="#" class="block px-4 py-2.5 rounded-lg hover:bg-white/15">Data Keuangan</a>
         <a href="#" class="block px-4 py-2.5 rounded-lg hover:bg-white/15">Data Sektoral</a>
         <a href="#" class="block px-4 py-2.5 rounded-lg hover:bg-white/15">Data Geospasial</a>
-        <a href="#" class="block px-4 py-2.5 rounded-lg bg-green-600 mt-1">Portal Satu Data ↗</a>
+        <a href="https://data.pasamankab.go.id/" class="block px-4 py-2.5 rounded-lg bg-green-600 mt-1">Portal Satu Data ↗</a>
         <a href="#" class="block px-4 py-2.5 rounded-lg bg-white text-slate-900 font-semibold mt-1 text-center">Login</a>
       </div>
     </header>
 
     <!-- HERO -->
-    <main class="relative z-10 flex-1 flex flex-col items-center justify-center px-4 text-center pb-16">
+    <main id="top" class="relative z-10 flex-1 flex flex-col items-center justify-center px-4 text-center pb-16">
       <h1 class="text-3xl sm:text-4xl lg:text-5xl font-semibold tracking-tight drop-shadow-lg">Satu Data Kabupaten Pasaman</h1>
       <p class="mt-4 max-w-xl text-sm sm:text-base text-white/90 drop-shadow">
         Portal terpadu informasi dan urusan pemerintahan. Temukan data yang Anda butuhkan dengan cepat dan akurat.
       </p>
 
       <!-- Search -->
-      <form action="#" method="get" class="mt-8 w-full max-w-2xl bg-white/95 rounded-2xl p-2 pl-4 flex items-center gap-2 shadow-xl">
+      <form id="heroSearchForm" action="#data-section" method="get" class="mt-8 w-full max-w-2xl bg-white/95 rounded-2xl p-2 pl-4 flex items-center gap-2 shadow-xl">
         <svg class="w-5 h-5 text-slate-500 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5" stroke-linecap="round"/></svg>
-        <input type="text" name="q" placeholder="Cari data urusan pemerintahan..." class="flex-1 min-w-0 bg-transparent text-sm sm:text-base text-slate-800 placeholder-slate-400 py-2 focus:outline-none" />
+        <input id="heroSearchInput" type="text" name="q" placeholder="Cari data urusan pemerintahan..." class="flex-1 min-w-0 bg-transparent text-sm sm:text-base text-slate-800 placeholder-slate-400 py-2 focus:outline-none" />
         <button type="submit" class="px-6 py-2.5 rounded-xl bg-green-600 hover:bg-green-500 text-white text-sm sm:text-base font-semibold transition">Cari</button>
       </form>
+
+      <dl class="mt-10 grid grid-cols-3 gap-3 sm:gap-6 w-full max-w-lg text-center">
+        <div class="glass rounded-xl px-3 py-4">
+          <dd id="statFile" class="num text-2xl sm:text-3xl font-bold leading-none">–</dd>
+          <dt class="mt-1.5 text-[11px] sm:text-xs uppercase tracking-wider text-white/70">Dokumen</dt>
+        </div>
+        <div class="glass rounded-xl px-3 py-4">
+          <dd id="statBaris" class="num text-2xl sm:text-3xl font-bold leading-none">–</dd>
+          <dt class="mt-1.5 text-[11px] sm:text-xs uppercase tracking-wider text-white/70">Baris data</dt>
+        </div>
+        <div class="glass rounded-xl px-3 py-4">
+          <dd id="statKolom" class="num text-2xl sm:text-3xl font-bold leading-none">–</dd>
+          <dt class="mt-1.5 text-[11px] sm:text-xs uppercase tracking-wider text-white/70">Kolom</dt>
+        </div>
+      </dl>
+
+      <a href="#data-section"
+         class="mt-8 inline-flex items-center gap-2 rounded-xl bg-white text-slate-900 px-6 py-3 text-sm font-semibold hover:bg-slate-100 transition">
+        Lihat data
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 5v14M5 12l7 7 7-7" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </a>
     </main>
 
     <!-- Pencarian populer -->
@@ -122,12 +207,550 @@
     </div>
   </section>
 
+  <!-- ============================ DATA ============================ -->
+  <section id="data-section" class="scroll-mt-4 bg-white py-14 sm:py-20 px-4 sm:px-6">
+    <div class="max-w-6xl mx-auto">
+
+      <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-8">
+        <div class="min-w-0">
+          <p class="text-xs font-semibold tracking-widest uppercase text-brand-600 mb-1.5">Sumber Data</p>
+          <h2 id="dsJudul" class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">Memuat…</h2>
+          <p id="dsOrg" class="text-sm text-slate-500 mt-2">—</p>
+        </div>
+        <div class="flex items-center gap-2 self-start sm:self-auto shrink-0">
+          <span id="dataStatus"
+                class="text-xs font-medium px-3 py-1.5 rounded-full bg-slate-50 border border-slate-200 text-slate-500">
+            Memuat data…
+          </span>
+          <button id="dataReload" type="button"
+                  class="text-xs font-semibold px-3.5 py-2 rounded-xl bg-slate-900 text-white hover:bg-slate-700 transition">
+            Muat ulang
+          </button>
+        </div>
+      </div>
+
+      <!-- Pilihan dokumen (kalau dataset punya lebih dari 1 resource) -->
+      <div id="fileBar" class="hidden mb-6">
+        <label for="filePicker" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">
+          Pilih dokumen
+        </label>
+        <select id="filePicker"
+                class="w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm text-slate-700
+                       focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-400 focus:bg-white transition">
+        </select>
+      </div>
+
+      <!-- Info dokumen terpilih -->
+      <div id="dataMeta" class="hidden mb-5 flex flex-wrap items-center gap-x-6 gap-y-1.5 text-sm text-slate-500"></div>
+
+      <!-- Tabel -->
+      <div class="bg-white rounded-2xl shadow-xl shadow-slate-200/60 ring-1 ring-slate-100 overflow-hidden">
+        <div class="overflow-x-auto scroll-slim" style="max-height: 70vh;">
+          <table class="w-full text-sm text-left border-collapse">
+            <thead id="dataHead"
+                   class="bg-slate-50 text-slate-600 uppercase text-xs tracking-wider sticky top-0 z-10"></thead>
+            <tbody id="dataBody" class="divide-y divide-slate-200"></tbody>
+          </table>
+        </div>
+        <div id="dataError" class="hidden p-5 text-sm text-red-600 bg-red-50 border-t border-red-100"></div>
+      </div>
+
+      <p id="dataNote" class="hidden mt-4 text-xs text-slate-400"></p>
+
+    </div>
+  </section>
+
+  <!-- ============================ TENTANG ============================ -->
+  <section id="tentang" class="scroll-mt-4 bg-slate-50 py-14 sm:py-20 px-4 sm:px-6 border-t border-slate-100">
+    <div class="max-w-6xl mx-auto">
+      <p class="text-xs font-semibold tracking-widest uppercase text-brand-600 mb-1.5">Tentang</p>
+      <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight mb-6">Cara data ini ditampilkan</h2>
+
+      <div class="grid gap-4 sm:grid-cols-3">
+        <div class="rounded-2xl bg-white border border-slate-100 p-5">
+          <div class="w-9 h-9 rounded-xl bg-brand-50 text-brand-700 flex items-center justify-center mb-3">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M4 7h16M4 12h16M4 17h10" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <h3 class="text-sm font-semibold text-slate-900 mb-1.5">Diambil langsung dari API</h3>
+          <p class="text-sm text-slate-500 leading-relaxed">
+            Halaman ini membaca data langsung dari API portal Satu Data Kabupaten Pasaman
+            setiap kali dibuka. Tidak ada data yang disalin manual.
+          </p>
+        </div>
+
+        <div class="rounded-2xl bg-white border border-slate-100 p-5">
+          <div class="w-9 h-9 rounded-xl bg-brand-50 text-brand-700 flex items-center justify-center mb-3">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 5v14M5 12h14" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <h3 class="text-sm font-semibold text-slate-900 mb-1.5">Dokumen baru otomatis muncul</h3>
+          <p class="text-sm text-slate-500 leading-relaxed">
+            Begitu ada dokumen baru ditambahkan ke dataset, halaman ini otomatis
+            menampilkannya. Tidak perlu mengubah kode apa pun.
+          </p>
+        </div>
+
+        <div class="rounded-2xl bg-white border border-slate-100 p-5">
+          <div class="w-9 h-9 rounded-xl bg-brand-50 text-brand-700 flex items-center justify-center mb-3">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 3 4 6v6c0 5 3.4 8.6 8 9 4.6-.4 8-4 8-9V6l-8-3Z" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <h3 class="text-sm font-semibold text-slate-900 mb-1.5">Tanpa server sendiri</h3>
+          <p class="text-sm text-slate-500 leading-relaxed">
+            Sepenuhnya statis — bisa di-host di GitHub Pages. Akses API memakai JSONP
+            sehingga tidak terhalang aturan CORS.
+          </p>
+        </div>
+      </div>
+
+      <p class="mt-6 text-sm text-slate-500">
+        Sumber:
+        <a href="https://data.pasamankab.go.id/" target="_blank" rel="noopener"
+           class="font-semibold text-brand-700 hover:text-brand-800 hover:underline transition">data.pasamankab.go.id</a>
+      </p>
+    </div>
+  </section>
+
+  <!-- ============================ FOOTER ============================ -->
+  <footer class="bg-slate-900 text-slate-400 py-10 px-4 sm:px-6">
+    <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-sm">
+      <div class="flex items-center gap-2.5">
+        <img src="logo-pasaman.png" alt="" class="h-8 w-auto opacity-90" />
+        <span class="text-white font-semibold" style="font-family: Georgia, 'Times New Roman', serif;">Pasaman</span>
+      </div>
+      <p>Sumber data:
+        <a href="https://data.pasamankab.go.id/" target="_blank" rel="noopener"
+           class="text-brand-400 hover:text-brand-300 transition">data.pasamankab.go.id</a>
+      </p>
+    </div>
+  </footer>
+
+  <!-- ============================ SCRIPT ============================ -->
   <script>
     const $ = (id) => document.getElementById(id);
-    $('menuBtn').addEventListener('click', () => $('mobileMenu').classList.toggle('hidden'));
-    $('infografisBtn').addEventListener('click', (e) => { e.stopPropagation(); $('infografisMenu').classList.toggle('hidden'); });
-    $('popularBtn').addEventListener('click', (e) => { e.stopPropagation(); $('popularList').classList.toggle('hidden'); });
-    document.addEventListener('click', () => { $('infografisMenu').classList.add('hidden'); $('popularList').classList.add('hidden'); });
+
+    /* ==================================================================
+       KONFIGURASI
+       Cukup ubah DATASET_ID kalau mau menampilkan dataset lain.
+       Semua resource/dokumen di dalam dataset itu otomatis terdeteksi.
+       ================================================================== */
+    const DATASET_ID = 'data-testing-publik';
+    const API_BASE   = 'https://data.pasamankab.go.id/api/3/action';
+
+    /* ==================== HELPER: JSONP ====================
+       Portal CKAN ini tidak mengirim header CORS, jadi fetch() akan
+       diblokir browser. Untungnya API-nya mendukung JSONP (&callback=),
+       sehingga tetap bisa dipanggil dari halaman statis (GitHub Pages).
+       =================================================================== */
+    function jsonp(url, timeoutMs = 20000) {
+      return new Promise((resolve, reject) => {
+        const cbName = 'cbPasaman_' + Math.random().toString(36).slice(2) + Date.now();
+        const script = document.createElement('script');
+        let selesai = false;
+
+        const timer = setTimeout(() => {
+          if (selesai) return;
+          selesai = true;
+          bersihkan();
+          reject(new Error('Waktu tunggu habis saat menghubungi API.'));
+        }, timeoutMs);
+
+        function bersihkan() {
+          clearTimeout(timer);
+          delete window[cbName];
+          script.remove();
+        }
+
+        window[cbName] = function (data) {
+          if (selesai) return;
+          selesai = true;
+          bersihkan();
+          resolve(data);
+        };
+
+        script.src = url + (url.includes('?') ? '&' : '?') + 'callback=' + cbName;
+        script.async = true;
+        script.onerror = function () {
+          if (selesai) return;
+          selesai = true;
+          bersihkan();
+          reject(new Error('Tidak dapat menghubungi API data.pasamankab.go.id.'));
+        };
+
+        document.head.appendChild(script);
+      });
+    }
+
+    /* ==================== HELPER UMUM ==================== */
+    function esc(v) {
+      if (v === null || v === undefined) return '';
+      return String(v)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    const BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+    function formatTanggal(iso) {
+      if (!iso) return '–';
+      const d = new Date(iso);
+      if (isNaN(d)) return '–';
+      return `${d.getDate()} ${BULAN[d.getMonth()]} ${d.getFullYear()}`;
+    }
+
+    function bersihTeks(v) {
+      if (v === null || v === undefined) return '';
+      return String(v).replace(/\s+/g, ' ').trim();
+    }
+
+    function tampakAngka(v) {
+      if (typeof v === 'number') return true;
+      if (typeof v === 'string') {
+        const s = v.trim();
+        if (!s) return false;
+        return /^-?\d{1,3}([.,]\d{3})*([.,]\d+)?$/.test(s) || /^-?\d+([.,]\d+)?$/.test(s);
+      }
+      return false;
+    }
+
+    /* ==================== STATE ==================== */
+    let DAFTAR_DOKUMEN = [];   // semua resource dalam dataset
+    let dokumenAktif   = null; // resource yang sedang ditampilkan
+
+    /* ==================================================================
+       1. AMBIL DATASET + DETEKSI DOKUMEN (resource)
+       package_show -> { title, organization, resources: [...] }
+       Dokumen baru yang ditambahkan di portal akan langsung terdeteksi.
+       ================================================================== */
+    async function muatDataset() {
+      const status = $('dataStatus');
+      setStatus('Memuat data…', 'loading');
+
+      try {
+        const res = await jsonp(`${API_BASE}/package_show?id=${encodeURIComponent(DATASET_ID)}`);
+        if (!res || !res.success || !res.result) throw new Error('Respons API tidak valid.');
+
+        const ds = res.result;
+
+        // Judul & organisasi
+        $('dsJudul').textContent = ds.title || ds.name || 'Tanpa judul';
+        const org = ds.organization;
+        const namaOrg = !org ? '' : (typeof org === 'string' ? org : (org.title || org.name || ''));
+        $('dsOrg').textContent = namaOrg || '—';
+
+        // Kumpulkan dokumen (resource). Hanya yang punya datastore aktif
+        // yang bisa ditampilkan isinya sebagai tabel.
+        DAFTAR_DOKUMEN = (ds.resources || []).map((r) => ({
+          id: r.id,
+          nama: r.name || '(tanpa nama)',
+          format: (r.format || '').toUpperCase(),
+          url: r.url || '',
+          ukuran: r.size || 0,
+          diperbarui: r.last_modified || ds.metadata_modified || '',
+          datastore: r.datastore_active === true,
+        }));
+
+        $('statFile').textContent = DAFTAR_DOKUMEN.length;
+
+        if (!DAFTAR_DOKUMEN.length) {
+          throw new Error('Dataset ini belum punya dokumen.');
+        }
+
+        // Kalau lebih dari satu dokumen -> tampilkan pemilih
+        if (DAFTAR_DOKUMEN.length > 1) {
+          isiPemilihDokumen();
+        } else {
+          $('fileBar').classList.add('hidden');
+        }
+
+        // Tampilkan dokumen pertama yang bisa dibaca (datastore aktif)
+        const pertama = DAFTAR_DOKUMEN.find((d) => d.datastore) || DAFTAR_DOKUMEN[0];
+        await tampilkanDokumen(pertama.id);
+
+      } catch (e) {
+        setStatus('Gagal memuat', 'error');
+        tampilkanError(e.message);
+      }
+    }
+
+    function isiPemilihDokumen() {
+      const picker = $('filePicker');
+      picker.innerHTML = DAFTAR_DOKUMEN.map((d) => {
+        const label = `${d.nama}${d.format ? ' (' + d.format + ')' : ''}`;
+        return `<option value="${esc(d.id)}">${esc(label)}</option>`;
+      }).join('');
+      $('fileBar').classList.remove('hidden');
+    }
+
+    /* ==================================================================
+       2. AMBIL ISI DOKUMEN -> TABEL
+       datastore_search -> { fields, records, total }
+       ================================================================== */
+    async function tampilkanDokumen(resourceId) {
+      const info = DAFTAR_DOKUMEN.find((d) => d.id === resourceId) || null;
+      dokumenAktif = info;
+
+      if (info && $('filePicker').options.length) $('filePicker').value = resourceId;
+
+      const head = $('dataHead');
+      const body = $('dataBody');
+
+      $('dataError').classList.add('hidden');
+      $('dataNote').classList.add('hidden');
+      head.innerHTML = '';
+      body.innerHTML = `<tr><td class="p-6 text-center text-slate-400">Memuat data…</td></tr>`;
+      setStatus('Memuat data…', 'loading');
+
+      if (!info) {
+        $('dataMeta').classList.add('hidden');
+        return;
+      }
+
+      // Dokumen tanpa datastore (mis. PDF / XLSX yang belum di-index)
+      if (!info.datastore) {
+        head.innerHTML = '';
+        body.innerHTML = '';
+        $('dataMeta').classList.add('hidden');
+        setStatus('Tidak bisa ditampilkan', 'error');
+        tampilkanError(
+          `Dokumen "${info.nama}" belum diindeks sebagai tabel di portal, jadi isinya ` +
+          `belum bisa ditampilkan di sini. Silakan unduh filenya di portal.`
+        );
+        return;
+      }
+
+      try {
+        const res = await jsonp(
+          `${API_BASE}/datastore_search?resource_id=${encodeURIComponent(resourceId)}&limit=1000`
+        );
+        if (!res || !res.success || !res.result) throw new Error('Respons API tidak valid.');
+
+        const fields  = (res.result.fields || []).filter((f) => f.id !== '_id').map((f) => f.id);
+        const records = res.result.records || [];
+        const total   = res.result.total ?? records.length;
+
+        renderTabel(fields, records, total, info);
+
+        // Statistik hero
+        $('statBaris').textContent = total;
+        $('statKolom').textContent = fields.length;
+
+        setStatus('Data terbaru ✓', 'ok');
+
+      } catch (e) {
+        head.innerHTML = '';
+        body.innerHTML = '';
+        $('dataMeta').classList.add('hidden');
+        setStatus('Gagal memuat', 'error');
+        tampilkanError(e.message);
+      }
+    }
+
+    /* ==================================================================
+       3. RENDER TABEL
+       ================================================================== */
+    function renderTabel(fields, records, total, info) {
+      const head = $('dataHead');
+      const body = $('dataBody');
+
+      if (!fields.length) {
+        body.innerHTML = `<tr><td class="p-6 text-center text-slate-400">Dokumen ini tidak punya kolom.</td></tr>`;
+        return;
+      }
+
+      // Kolom nomor: nama "No"/"No."/"nomor"
+      const kolomNo = fields
+        .map((f, i) => (/^(no\.?|nomor|#)$/i.test(bersihTeks(f)) ? i : -1))
+        .filter((i) => i >= 0);
+
+      // Kolom angka: dari isi data
+      const kolomAngka = fields.map((_, i) => {
+        const contoh = records
+          .slice(0, 25)
+          .map((r) => r[fields[i]])
+          .filter((v) => v !== undefined && v !== null && bersihTeks(v) !== '');
+        if (!contoh.length) return false;
+        return contoh.every(tampakAngka);
+      });
+
+      head.innerHTML = '<tr>' +
+        fields.map((f, i) => {
+          const kelas = [
+            'px-4 py-3 font-semibold whitespace-nowrap align-bottom',
+            kolomNo.includes(i) ? 'no-col' : '',
+            kolomAngka[i] ? 'num' : '',
+          ].filter(Boolean).join(' ');
+          return `<th class="${kelas}">${esc(bersihTeks(f))}</th>`;
+        }).join('') +
+        '</tr>';
+
+      if (!records.length) {
+        body.innerHTML = `<tr><td colspan="${fields.length}" class="p-6 text-center text-slate-400">Tidak ada data.</td></tr>`;
+      } else {
+        body.innerHTML = records.map((r) => {
+          const sel = fields.map((f, i) => {
+            const kelas = [
+              'px-4 py-2.5 text-slate-700 align-top',
+              kolomNo.includes(i) ? 'no-col' : '',
+              kolomAngka[i] ? 'num' : '',
+            ].filter(Boolean).join(' ');
+            const teks = bersihTeks(r[f]);
+            return `<td class="${kelas}">${teks === '' ? '<span class="text-slate-300">–</span>' : esc(teks)}</td>`;
+          }).join('');
+          return `<tr>${sel}</tr>`;
+        }).join('');
+      }
+
+      // Meta info
+      const meta = $('dataMeta');
+      const bagian = [
+        `<span>Baris data: <strong class="num text-slate-900">${total}</strong></span>`,
+        `<span>Kolom: <strong class="num text-slate-900">${fields.length}</strong></span>`,
+      ];
+      if (info && info.diperbarui) {
+        bagian.push(`<span>Diperbarui: <strong class="text-slate-900">${esc(formatTanggal(info.diperbarui))}</strong></span>`);
+      }
+      if (info && info.url) {
+        bagian.push(
+          `<a href="${esc(info.url)}" target="_blank" rel="noopener"
+              class="ml-auto font-semibold text-brand-700 hover:text-brand-800 hover:underline transition">Unduh file asli ↗</a>`
+        );
+      }
+      meta.innerHTML = bagian.join('');
+      meta.classList.remove('hidden');
+
+      // Catatan kalau data terpotong
+      const note = $('dataNote');
+      if (records.length < total) {
+        note.textContent = `Menampilkan ${records.length} dari ${total} baris.`;
+        note.classList.remove('hidden');
+      } else {
+        note.classList.add('hidden');
+      }
+    }
+
+    /* ==================================================================
+       HELPER UI
+       ================================================================== */
+    const WARNA_STATUS = {
+      loading: 'bg-slate-50 border-slate-200 text-slate-500',
+      ok:      'bg-brand-50 border-brand-200 text-brand-700',
+      error:   'bg-red-50 border-red-200 text-red-600',
+    };
+
+    function setStatus(teks, jenis) {
+      const el = $('dataStatus');
+      el.textContent = teks;
+      el.className = 'text-xs font-medium px-3 py-1.5 rounded-full border ' + (WARNA_STATUS[jenis] || WARNA_STATUS.loading);
+    }
+
+    function tampilkanError(pesan) {
+      const box = $('dataError');
+      box.textContent = pesan;
+      box.classList.remove('hidden');
+    }
+
+    /* ==================================================================
+       INTERAKSI
+       ================================================================== */
+    $('dataReload').addEventListener('click', () => {
+      // Muat ulang penuh: dataset + dokumen (supaya dokumen baru terdeteksi)
+      muatDataset();
+    });
+
+    $('filePicker').addEventListener('change', (e) => {
+      if (e.target.value) tampilkanDokumen(e.target.value);
+    });
+
+    // Menu mobile
+    $('menuBtn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      const m = $('mobileMenu');
+      const tampil = m.classList.contains('hidden');
+      m.classList.toggle('hidden');
+      $('menuBtn').setAttribute('aria-expanded', tampil ? 'true' : 'false');
+    });
+
+    $('mobileMenu').addEventListener('click', (e) => {
+      if (e.target.tagName === 'A') {
+        $('mobileMenu').classList.add('hidden');
+        $('menuBtn').setAttribute('aria-expanded', 'false');
+      }
+    });
+
+    // Dropdown Infografis (menu desktop)
+    $('infografisBtn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      $('popularList').classList.add('hidden');
+      $('infografisMenu').classList.toggle('hidden');
+    });
+
+    // Dropdown Pencarian Populer
+    $('popularBtn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      $('infografisMenu').classList.add('hidden');
+      $('popularList').classList.toggle('hidden');
+    });
+
+    // Klik di luar -> tutup semua dropdown
+    document.addEventListener('click', () => {
+      $('mobileMenu').classList.add('hidden');
+      $('infografisMenu').classList.add('hidden');
+      $('popularList').classList.add('hidden');
+      $('menuBtn').setAttribute('aria-expanded', 'false');
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        $('mobileMenu').classList.add('hidden');
+        $('infografisMenu').classList.add('hidden');
+        $('popularList').classList.add('hidden');
+      }
+    });
+
+    // Pencarian dari hero -> scroll ke data + filter baris
+    let kataCari = '';
+
+    $('heroSearchForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      kataCari = bersihTeks($('heroSearchInput').value).toLowerCase();
+      document.getElementById('data-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      terapkanPencarian();
+    });
+
+    $('heroSearchInput').addEventListener('input', (e) => {
+      kataCari = bersihTeks(e.target.value).toLowerCase();
+      terapkanPencarian();
+    });
+
+    function terapkanPencarian() {
+      const baris = Array.from(document.querySelectorAll('#dataBody tr'));
+      let tampil = 0;
+      baris.forEach((tr) => {
+        if (tr.querySelector('td[colspan]')) return; // baris placeholder
+        const cocok = !kataCari || tr.textContent.toLowerCase().includes(kataCari);
+        tr.style.display = cocok ? '' : 'none';
+        if (cocok) tampil++;
+      });
+
+      const note = $('dataNote');
+      if (kataCari) {
+        note.textContent = `${tampil} baris cocok dengan "${$('heroSearchInput').value.trim()}".`;
+        note.classList.remove('hidden');
+      } else {
+        note.classList.add('hidden');
+      }
+    }
+
+    /* ==================== INIT ==================== */
+    muatDataset();
   </script>
+
 </body>
 </html>
