@@ -275,7 +275,7 @@
           </div>
           <h3 class="text-sm font-semibold text-slate-900 mb-1.5">Diambil langsung dari API</h3>
           <p class="text-sm text-slate-500 leading-relaxed">
-            Halaman ini membaca data langsung dari API portal Satu Data Kabupaten Pasaman
+            Halaman ini membaca daftar dataset langsung dari API portal Satu Data Kabupaten Pasaman
             setiap kali dibuka. Tidak ada data yang disalin manual.
           </p>
         </div>
@@ -288,8 +288,8 @@
           </div>
           <h3 class="text-sm font-semibold text-slate-900 mb-1.5">Dokumen baru otomatis muncul</h3>
           <p class="text-sm text-slate-500 leading-relaxed">
-            Begitu ada dokumen baru ditambahkan ke dataset, halaman ini otomatis
-            menampilkannya. Tidak perlu mengubah kode apa pun.
+            Dokumen baru otomatis masuk ke daftar jika portal menyediakan API datastore.
+            PDF dan file yang hanya bisa diunduh tidak ditampilkan.
           </p>
         </div>
 
@@ -335,15 +335,18 @@
 
     /* ==================================================================
        KONFIGURASI
-       Tambahkan nama dataset di sini kalau mau menampilkan dataset lain.
-       Yang tampil hanya resource yang punya datastore aktif (bisa dibaca
-       lewat API datastore_search) — Excel maupun CSV sama saja.
+       Daftar diambil langsung dari portal, tetapi hanya resource dengan
+       datastore aktif yang ditampilkan dan dibaca sebagai tabel.
        ================================================================== */
-    const DATASET_IDS = [
-      'data-testing-publik',                        // Data Testing.xlsx
-      'jumlah-permohonan-informasi-publik-testing', // Jumlah Permohonan Informasi Publik.csv
-    ];
     const API_BASE = 'https://data.pasamankab.go.id/api/3/action';
+
+    function urlApi(aksi, parameter = {}) {
+      const url = new URL(`${API_BASE}/${aksi}`);
+      Object.entries(parameter).forEach(([kunci, nilai]) => {
+        url.searchParams.set(kunci, nilai);
+      });
+      return url.toString();
+    }
 
     /* ==================== HELPER: JSONP ====================
        Portal CKAN ini tidak mengirim header CORS, jadi fetch() akan
@@ -424,66 +427,73 @@
     }
 
     /* ==================== STATE ==================== */
-    let DAFTAR_DOKUMEN = [];   // semua resource dalam dataset
+    let DAFTAR_DOKUMEN = [];   // resource dengan API datastore aktif
     let dokumenAktif   = null; // resource yang sedang ditampilkan
 
     /* ==================================================================
-       1. AMBIL DATASET + DETEKSI DOKUMEN (resource)
-       package_show -> { title, organization, resources: [...] }
-       Dokumen baru yang ditambahkan di portal akan langsung terdeteksi,
-       asalkan resource-nya punya datastore aktif.
+       1. CARI SEMUA DATASET + DOKUMEN
+       package_search dipaginasi agar daftar tetap lengkap jika jumlah
+       dataset melewati batas rows per permintaan.
        ================================================================== */
     async function muatDataset() {
       setStatus('Memuat data…', 'loading');
 
       try {
-        // Ambil semua dataset terdaftar secara paralel
-        const hasil = await Promise.all(
-          DATASET_IDS.map((id) =>
-            jsonp(`${API_BASE}/package_show?id=${encodeURIComponent(id)}`).catch(() => null)
-          )
-        );
+        const res = await jsonp(urlApi('package_search', { rows: 1000, start: 0 }), 45000);
+        if (!res || !res.success || !res.result || !Array.isArray(res.result.results)) {
+          throw new Error('Respons API daftar dataset tidak valid.');
+        }
 
-        // Gabungkan resource dari semua dataset; hanya simpan yang
-        // punya datastore aktif, karena hanya itu yang bisa ditampilkan
-        // sebagai tabel (format file tidak berpengaruh: XLSX, CSV, dsb.).
+        const datasets = [...res.result.results];
+        const jumlahDataset = Number(res.result.count) || datasets.length;
+        while (datasets.length < jumlahDataset) {
+          const halaman = await jsonp(
+            urlApi('package_search', { rows: 1000, start: datasets.length }),
+            45000
+          );
+          if (!halaman || !halaman.success || !halaman.result || !Array.isArray(halaman.result.results)) {
+            throw new Error('Respons API halaman dataset tidak valid.');
+          }
+          if (!halaman.result.results.length) {
+            throw new Error('Daftar dataset dari API tidak lengkap.');
+          }
+          datasets.push(...halaman.result.results);
+        }
+
         DAFTAR_DOKUMEN = [];
-        const organisasi = new Set();
 
-        hasil.forEach((res) => {
-          const ds = res && res.success ? res.result : null;
-          if (!ds) return;
-
-          const org = ds.organization;
-          const namaOrg = !org ? '' : (typeof org === 'string' ? org : (org.title || org.name || ''));
-          if (namaOrg) organisasi.add(namaOrg.trim());
-
-          (ds.resources || []).forEach((r) => {
-            if (r.datastore_active !== true) return; // belum bisa dibaca via API
+        datasets.forEach((ds) => {
+          (ds.resources || []).filter((r) => r.datastore_active === true).forEach((r) => {
             DAFTAR_DOKUMEN.push({
               id: r.id,
+              resourceId: r.id,
               nama: r.name || '(tanpa nama)',
               format: (r.format || '').toUpperCase(),
               url: r.url || '',
               ukuran: r.size || 0,
-              diperbarui: r.last_modified || ds.metadata_modified || '',
+              diperbarui: r.last_modified || r.metadata_modified || ds.metadata_modified || '',
               dataset: ds.title || ds.name || '',
+              datastoreAktif: r.datastore_active === true,
             });
           });
         });
 
-        // Urutkan supaya Excel dan CSV berurutan rapi
-        DAFTAR_DOKUMEN.sort((a, b) => a.dataset.localeCompare(b.dataset, 'id'));
+        // Urutkan supaya dokumen tersusun rapi per dataset
+        DAFTAR_DOKUMEN.sort(
+          (a, b) => a.dataset.localeCompare(b.dataset, 'id') || a.nama.localeCompare(b.nama, 'id')
+        );
 
         $('dsJudul').textContent = 'Data Publik Kabupaten Pasaman';
-        $('dsOrg').textContent = organisasi.size ? [...organisasi].join(' · ') : '—';
-        $('statFile').textContent = DAFTAR_DOKUMEN.length;
+        const jumlahDokumen = DAFTAR_DOKUMEN.length;
+        $('dsOrg').textContent =
+          `${jumlahDokumen} dokumen dengan API aktif dari ${jumlahDataset} dataset.`;
+        $('statFile').textContent = jumlahDokumen;
 
         if (!DAFTAR_DOKUMEN.length) {
-          throw new Error('Belum ada dokumen yang bisa dibaca lewat API.');
+          throw new Error('Belum ada dokumen dengan API aktif.');
         }
 
-        // Tampilkan pemilih hanya kalau ada lebih dari satu dokumen
+        // Tampilkan pemilih hanya untuk dokumen yang memiliki API aktif.
         if (DAFTAR_DOKUMEN.length > 1) {
           isiPemilihDokumen();
         } else {
@@ -500,11 +510,17 @@
 
     function isiPemilihDokumen() {
       const picker = $('filePicker');
-      picker.innerHTML = DAFTAR_DOKUMEN.map((d) => {
-        const format = d.format ? ` (${d.format})` : '';
-        const label = `${d.nama}${format} — ${d.dataset}`;
-        return `<option value="${esc(d.id)}">${esc(label)}</option>`;
-      }).join('');
+      const kelompok = new Map();
+      DAFTAR_DOKUMEN.forEach((d) => {
+        if (!kelompok.has(d.dataset)) kelompok.set(d.dataset, []);
+        kelompok.get(d.dataset).push(d);
+      });
+      picker.innerHTML = Array.from(kelompok, ([dataset, dokumen]) =>
+        `<optgroup label="${esc(dataset)}">${dokumen.map((d) => {
+          const format = d.format ? ` (${d.format})` : '';
+          return `<option value="${esc(d.id)}">${esc(d.nama + format)}</option>`;
+        }).join('')}</optgroup>`
+      ).join('');
       $('fileBar').classList.remove('hidden');
     }
 
@@ -534,7 +550,7 @@
 
       try {
         const res = await jsonp(
-          `${API_BASE}/datastore_search?resource_id=${encodeURIComponent(resourceId)}&limit=1000`
+          urlApi('datastore_search', { resource_id: resourceId, limit: 1000 })
         );
         if (!res || !res.success || !res.result) throw new Error('Respons API tidak valid.');
 
@@ -641,12 +657,6 @@
       ];
       if (info && info.diperbarui) {
         bagian.push(`<span>Diperbarui: <strong class="text-slate-900">${esc(formatTanggal(info.diperbarui))}</strong></span>`);
-      }
-      if (info && info.url) {
-        bagian.push(
-          `<a href="${esc(info.url)}" target="_blank" rel="noopener"
-              class="ml-auto font-semibold text-brand-700 hover:text-brand-800 hover:underline transition">Unduh file asli ↗</a>`
-        );
       }
       meta.innerHTML = bagian.join('');
       meta.classList.remove('hidden');
