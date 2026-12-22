@@ -295,6 +295,19 @@
         </div>
       </search>
 
+      <!-- Tombol file asli, muncul setelah dokumen dipilih -->
+      <div id="fileActions" class="hidden mb-4 flex flex-wrap items-center gap-2">
+        <a id="btnFileAsli" target="_blank" rel="noopener noreferrer"
+           class="hidden inline-flex items-center gap-2 rounded-xl bg-green-600 hover:bg-green-500 text-white text-sm font-semibold px-4 py-2.5 transition">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6v18h12V7l-4-4Zm0 0v4h4M9 13h6M9 17h6"/></svg>
+          <span id="btnFileAsliTeks">Lihat file asli</span>
+        </a>
+        <a id="btnPortal" target="_blank" rel="noopener noreferrer"
+           class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold px-4 py-2.5 transition">
+          Buka di portal ↗
+        </a>
+      </div>
+
       <!-- Info dokumen terpilih -->
       <div id="dataMeta" class="hidden mb-5 flex flex-wrap items-center gap-x-6 gap-y-1.5 text-sm text-slate-500"></div>
 
@@ -529,6 +542,7 @@
               ukuran: r.size || 0,
               diperbarui: r.last_modified || r.metadata_modified || ds.metadata_modified || '',
               dataset: ds.title || ds.name || '',
+              datasetSlug: ds.name || ds.id || '',
               datastoreAktif: r.datastore_active === true,
             });
           });
@@ -680,6 +694,7 @@
 
       if (info) $('filePicker').value = labelDokumen(info);
       perbaruiTombolGeser();
+      perbaruiTombolFile(info);
       $('dataMeta').classList.add('hidden');
 
       const head = $('dataHead');
@@ -725,6 +740,21 @@
         setStatus('Gagal memuat', 'error');
         tampilkanError(e.message);
       }
+    }
+
+    /* Tombol menuju file asli dan halaman dokumen di portal */
+    function perbaruiTombolFile(info) {
+      $('fileActions').classList.toggle('hidden', !info);
+      if (!info) return;
+
+      // Hanya tautan http/https yang dipakai
+      const adaFile = /^https?:\/\//i.test(info.url);
+      $('btnFileAsli').classList.toggle('hidden', !adaFile);
+      if (adaFile) $('btnFileAsli').href = info.url;
+      $('btnFileAsliTeks').textContent = info.format ? `Lihat file asli (${info.format})` : 'Lihat file asli';
+
+      $('btnPortal').href = 'https://data.pasamankab.go.id/dataset/' +
+        `${encodeURIComponent(info.datasetSlug)}/resource/${encodeURIComponent(info.id)}`;
     }
 
     /* ==================================================================
