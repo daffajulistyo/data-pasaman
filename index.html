@@ -88,6 +88,44 @@
       font-weight: 600;
       border-top: 2px solid #86efac;
     }
+
+    /* ---------- Pemilih dokumen ---------- */
+    .cb-box { display:flex; align-items:center; gap:.75rem; background:#fff; border:1.5px solid #e2e8f0;
+      border-radius:16px; padding:.55rem .6rem .55rem 1rem; box-shadow:0 4px 14px rgba(15,23,42,.05);
+      transition:border-color .2s, box-shadow .2s; cursor:text; }
+    .cb-box:hover { border-color:#86efac; }
+    .cb-box:focus-within { border-color:#22c55e; box-shadow:0 0 0 4px rgba(34,197,94,.15); }
+    .cb-input { flex:1; min-width:0; border:0; outline:0; background:transparent; font-size:1rem; color:#0f172a;
+      padding:.45rem 0; text-overflow:ellipsis; }
+    .cb-btn { flex:none; width:2.25rem; height:2.25rem; display:grid; place-items:center; border-radius:10px;
+      color:#64748b; transition:background .15s, color .15s; }
+    .cb-btn:hover:not(:disabled) { background:#f0fdf4; color:#15803d; }
+    .cb-btn:disabled { opacity:.3; cursor:default; }
+    .cb-btn[hidden] { display:none; }
+    .cb-btn svg { width:1.15rem; height:1.15rem; transition:transform .2s; }
+    .cb-open #fileToggle svg { transform:rotate(180deg); }
+
+    .cb-panel { position:absolute; left:0; right:0; top:calc(100% + 8px); z-index:40; background:#fff;
+      border:1px solid #e2e8f0; border-radius:16px; box-shadow:0 24px 48px -12px rgba(15,23,42,.22); overflow:hidden;
+      opacity:0; visibility:hidden; transform:translateY(-6px); transition:opacity .16s, transform .16s, visibility .16s; }
+    .cb-open .cb-panel { opacity:1; visibility:visible; transform:none; }
+    .cb-list { max-height:min(22rem, 55vh); overflow-y:auto; overscroll-behavior:contain; padding:0 .4rem .4rem; }
+    .cb-group { position:sticky; top:0; background:#fff; padding:.75rem .65rem .35rem; font-size:.7rem; font-weight:700;
+      letter-spacing:.06em; text-transform:uppercase; color:#64748b; }
+    .cb-opt { display:flex; align-items:center; gap:.75rem; padding:.6rem .65rem; border-radius:10px; cursor:pointer;
+      font-size:.875rem; color:#334155; }
+    .cb-opt.is-active { background:#f0fdf4; color:#14532d; }
+    .cb-opt[aria-selected="true"] { font-weight:600; }
+    .cb-badge { flex:none; min-width:2.75rem; text-align:center; font-size:.65rem; font-weight:700; padding:.25rem .4rem;
+      border-radius:6px; background:#dcfce7; color:#166534; }
+    .cb-name { flex:1; min-width:0; overflow-wrap:anywhere; }
+    .cb-check { flex:none; color:#16a34a; font-weight:700; }
+    .cb-opt mark { background:#fef08a; color:inherit; border-radius:3px; }
+    .cb-empty { padding:2rem 1rem; text-align:center; font-size:.875rem; color:#64748b; }
+    .cb-foot { display:flex; justify-content:space-between; gap:1rem; padding:.55rem 1rem; border-top:1px solid #f1f5f9;
+      background:#f8fafc; font-size:.72rem; color:#64748b; }
+    @media (max-width:640px) { .cb-keys { display:none; } }
+    @media (prefers-reduced-motion:reduce) { .cb-panel, .cb-btn svg { transition:none; } }
   </style>
 </head>
 
@@ -229,16 +267,33 @@
         </div>
       </div>
 
-      <!-- Pilihan dokumen (kalau dataset punya lebih dari 1 resource) -->
-      <div id="fileBar" class="hidden mb-6">
+      <!-- Pemilih dokumen: kotak pencarian + daftar pilihan -->
+      <search id="fileBar" class="hidden block mb-6">
         <label for="filePicker" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">
           Pilih dokumen
         </label>
-        <select id="filePicker"
-                class="w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm text-slate-700
-                       focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-400 focus:bg-white transition">
-        </select>
-      </div>
+        <div class="flex items-center gap-2">
+          <div id="fileCombo" class="relative flex-1 min-w-0">
+            <div id="fileBox" class="cb-box">
+              <svg class="w-5 h-5 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5" stroke-linecap="round"/></svg>
+              <input id="filePicker" class="cb-input" type="text" role="combobox" autocomplete="off" spellcheck="false"
+                     aria-autocomplete="list" aria-expanded="false" aria-controls="fileOptions"
+                     placeholder="Ketik nama dokumen atau dataset…" />
+              <button id="fileClear" type="button" class="cb-btn" aria-label="Hapus ketikan" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+              <button id="fileToggle" type="button" class="cb-btn" aria-label="Buka daftar dokumen" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+            </div>
+            <div class="cb-panel">
+              <div id="fileOptions" class="cb-list scroll-slim" role="listbox" aria-label="Daftar dokumen"></div>
+              <div class="cb-foot">
+                <span id="fileSearchStatus" role="status" aria-live="polite"></span>
+                <span class="cb-keys">↑ ↓ pindah · Enter pilih · Esc tutup</span>
+              </div>
+            </div>
+          </div>
+          <button id="filePrev" type="button" class="cb-btn border border-slate-200" aria-label="Dokumen sebelumnya" title="Dokumen sebelumnya"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg></button>
+          <button id="fileNext" type="button" class="cb-btn border border-slate-200" aria-label="Dokumen berikutnya" title="Dokumen berikutnya"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button>
+        </div>
+      </search>
 
       <!-- Info dokumen terpilih -->
       <div id="dataMeta" class="hidden mb-5 flex flex-wrap items-center gap-x-6 gap-y-1.5 text-sm text-slate-500"></div>
@@ -429,6 +484,7 @@
     /* ==================== STATE ==================== */
     let DAFTAR_DOKUMEN = [];   // resource dengan API datastore aktif
     let dokumenAktif   = null; // resource yang sedang ditampilkan
+    let nomorPermintaan = 0;   // agar respons lama tidak menimpa pilihan terbaru
 
     /* ==================================================================
        1. CARI SEMUA DATASET + DOKUMEN
@@ -508,20 +564,109 @@
       }
     }
 
+    function labelDokumen(dokumen) {
+      return `${dokumen.nama} — ${dokumen.dataset}`;
+    }
+
+    /* ==================== PEMILIH DOKUMEN ==================== */
+    let hasilCari = [];   // dokumen yang cocok dengan ketikan
+    let indeksAktif = -1; // pilihan yang sedang disorot
+    let jedaKetik = null;
+
+    const panelTerbuka = () => $('fileCombo').classList.contains('cb-open');
+
     function isiPemilihDokumen() {
-      const picker = $('filePicker');
-      const kelompok = new Map();
-      DAFTAR_DOKUMEN.forEach((d) => {
-        if (!kelompok.has(d.dataset)) kelompok.set(d.dataset, []);
-        kelompok.get(d.dataset).push(d);
-      });
-      picker.innerHTML = Array.from(kelompok, ([dataset, dokumen]) =>
-        `<optgroup label="${esc(dataset)}">${dokumen.map((d) => {
-          const format = d.format ? ` (${d.format})` : '';
-          return `<option value="${esc(d.id)}">${esc(d.nama + format)}</option>`;
-        }).join('')}</optgroup>`
-      ).join('');
       $('fileBar').classList.remove('hidden');
+      if (panelTerbuka()) renderPilihan($('filePicker').value);
+    }
+
+    // Tandai bagian teks yang cocok (aman dari HTML)
+    function sorot(teks, kata) {
+      if (!kata.length) return esc(teks);
+      const pola = new RegExp('(' + kata.map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')', 'gi');
+      return String(teks).split(pola)
+        .map((bagian, i) => (i % 2 ? `<mark>${esc(bagian)}</mark>` : esc(bagian)))
+        .join('');
+    }
+
+    function renderPilihan(teksCari = '') {
+      // Semua kata harus cocok, urutannya bebas
+      const kata = bersihTeks(teksCari).toLowerCase().split(' ').filter(Boolean);
+      hasilCari = DAFTAR_DOKUMEN.filter((d) => {
+        const sumber = `${d.nama} ${d.dataset} ${d.format}`.toLowerCase();
+        return kata.every((k) => sumber.includes(k));
+      });
+
+      let grup = null;
+      $('fileOptions').innerHTML = hasilCari.map((d, i) => {
+        const judul = d.dataset !== grup
+          ? `<div class="cb-group" role="presentation">${sorot(grup = d.dataset, kata)}</div>` : '';
+        const dipilih = dokumenAktif && d.id === dokumenAktif.id;
+        return `${judul}<div class="cb-opt" role="option" id="opsi-${i}" data-i="${i}" aria-selected="${dipilih ? 'true' : 'false'}">
+          <span class="cb-badge">${esc(d.format || 'DATA')}</span>
+          <span class="cb-name">${sorot(d.nama, kata)}</span>
+          ${dipilih ? '<span class="cb-check">✓</span>' : ''}
+        </div>`;
+      }).join('') || '<div class="cb-empty">Tidak ada dokumen yang cocok.<br>Coba kata kunci lain.</div>';
+
+      $('fileSearchStatus').textContent = `${hasilCari.length} dari ${DAFTAR_DOKUMEN.length} dokumen`;
+
+      const posisiTerpilih = hasilCari.findIndex((d) => dokumenAktif && d.id === dokumenAktif.id);
+      $('fileOptions').scrollTop = 0;
+      sorotPilihan(!kata.length && posisiTerpilih >= 0 ? posisiTerpilih : (hasilCari.length ? 0 : -1));
+    }
+
+    function sorotPilihan(i, gulir = true) {
+      $('fileOptions').querySelector('.is-active')?.classList.remove('is-active');
+      indeksAktif = i;
+      const el = i >= 0 ? $(`opsi-${i}`) : null;
+      if (!el) { $('filePicker').removeAttribute('aria-activedescendant'); return; }
+      el.classList.add('is-active');
+      $('filePicker').setAttribute('aria-activedescendant', el.id);
+      if (!gulir) return;
+      // Gulir daftar saja, halaman tidak ikut bergeser
+      const daftar = $('fileOptions');
+      const atas = el.offsetTop - 40;
+      const bawah = el.offsetTop + el.offsetHeight;
+      if (atas < daftar.scrollTop) daftar.scrollTop = atas;
+      else if (bawah > daftar.scrollTop + daftar.clientHeight) daftar.scrollTop = bawah - daftar.clientHeight;
+    }
+
+    function bukaPanel() {
+      if (panelTerbuka()) return;
+      $('fileCombo').classList.add('cb-open');
+      $('filePicker').setAttribute('aria-expanded', 'true');
+      renderPilihan('');
+      $('filePicker').select();
+    }
+
+    function tutupPanel() {
+      clearTimeout(jedaKetik);
+      $('fileCombo').classList.remove('cb-open');
+      $('filePicker').setAttribute('aria-expanded', 'false');
+      $('filePicker').removeAttribute('aria-activedescendant');
+      $('filePicker').value = dokumenAktif ? labelDokumen(dokumenAktif) : '';
+      $('fileClear').hidden = true;
+    }
+
+    function pilihDokumen(d) {
+      if (!d) return;
+      const berubah = !dokumenAktif || d.id !== dokumenAktif.id;
+      if (berubah) tampilkanDokumen(d.id);
+      tutupPanel();
+      $('filePicker').blur();
+    }
+
+    function perbaruiTombolGeser() {
+      const i = DAFTAR_DOKUMEN.findIndex((d) => dokumenAktif && d.id === dokumenAktif.id);
+      $('filePrev').disabled = i <= 0;
+      $('fileNext').disabled = i < 0 || i >= DAFTAR_DOKUMEN.length - 1;
+    }
+
+    function geserDokumen(arah) {
+      const i = DAFTAR_DOKUMEN.findIndex((d) => dokumenAktif && d.id === dokumenAktif.id);
+      const tujuan = DAFTAR_DOKUMEN[i + arah];
+      if (tujuan) { tampilkanDokumen(tujuan.id); tutupPanel(); }
     }
 
     /* ==================================================================
@@ -531,8 +676,11 @@
     async function tampilkanDokumen(resourceId) {
       const info = DAFTAR_DOKUMEN.find((d) => d.id === resourceId) || null;
       dokumenAktif = info;
+      const permintaan = ++nomorPermintaan;
 
-      if (info && $('filePicker').options.length) $('filePicker').value = resourceId;
+      if (info) $('filePicker').value = labelDokumen(info);
+      perbaruiTombolGeser();
+      $('dataMeta').classList.add('hidden');
 
       const head = $('dataHead');
       const body = $('dataBody');
@@ -540,7 +688,8 @@
       $('dataError').classList.add('hidden');
       $('dataNote').classList.add('hidden');
       head.innerHTML = '';
-      body.innerHTML = `<tr><td class="p-6 text-center text-slate-400">Memuat data…</td></tr>`;
+      body.innerHTML = Array.from({ length: 6 },
+        () => `<tr><td colspan="1" class="px-4 py-3"><div class="skeleton h-4 w-full"></div></td></tr>`).join('');
       setStatus('Memuat data…', 'loading');
 
       if (!info) {
@@ -552,6 +701,7 @@
         const res = await jsonp(
           urlApi('datastore_search', { resource_id: resourceId, limit: 1000 })
         );
+        if (permintaan !== nomorPermintaan) return;
         if (!res || !res.success || !res.result) throw new Error('Respons API tidak valid.');
 
         const fields  = (res.result.fields || []).filter((f) => f.id !== '_id').map((f) => f.id);
@@ -565,8 +715,10 @@
         $('statKolom').textContent = fields.length;
 
         setStatus('Data terbaru ✓', 'ok');
+        if (kataCari) terapkanPencarian();
 
       } catch (e) {
+        if (permintaan !== nomorPermintaan) return;
         head.innerHTML = '';
         body.innerHTML = '';
         $('dataMeta').classList.add('hidden');
@@ -700,8 +852,77 @@
       muatDataset();
     });
 
-    $('filePicker').addEventListener('change', (e) => {
-      if (e.target.value) tampilkanDokumen(e.target.value);
+    $('filePicker').addEventListener('focus', bukaPanel);
+    $('filePicker').addEventListener('click', bukaPanel);
+
+    $('filePicker').addEventListener('input', (e) => {
+      const teks = e.target.value;
+      if (!panelTerbuka()) {
+        bukaPanel();
+        e.target.value = teks;
+      }
+      $('fileClear').hidden = !teks;
+      clearTimeout(jedaKetik);
+      jedaKetik = setTimeout(() => renderPilihan(teks), 80);
+    });
+
+    $('filePicker').addEventListener('keydown', (e) => {
+      if (e.isComposing) return;
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (!panelTerbuka()) return bukaPanel();
+        const n = hasilCari.length;
+        if (n) sorotPilihan((indeksAktif + (e.key === 'ArrowDown' ? 1 : -1) + n) % n);
+      } else if (e.key === 'Enter' && panelTerbuka()) {
+        e.preventDefault();
+        clearTimeout(jedaKetik);
+        if (!$('fileClear').hidden) {
+          // pastikan hasil sudah sesuai ketikan terakhir
+          const posisi = indeksAktif;
+          renderPilihan(e.target.value);
+          if (posisi >= 0 && posisi < hasilCari.length) sorotPilihan(posisi);
+        }
+        pilihDokumen(hasilCari[indeksAktif]);
+      } else if (e.key === 'Escape') {
+        tutupPanel();
+      } else if (e.key === 'Tab') {
+        tutupPanel();
+      }
+    });
+
+    // Cegah input kehilangan fokus saat daftar diklik / digulir
+    $('fileCombo').querySelector('.cb-panel').addEventListener('mousedown', (e) => e.preventDefault());
+
+    $('fileOptions').addEventListener('mousemove', (e) => {
+      const opsi = e.target.closest('.cb-opt');
+      if (opsi && Number(opsi.dataset.i) !== indeksAktif) sorotPilihan(Number(opsi.dataset.i), false);
+    });
+
+    $('fileOptions').addEventListener('click', (e) => {
+      const opsi = e.target.closest('.cb-opt');
+      if (opsi) pilihDokumen(hasilCari[Number(opsi.dataset.i)]);
+    });
+
+    $('fileClear').addEventListener('click', () => {
+      clearTimeout(jedaKetik);
+      $('filePicker').value = '';
+      $('fileClear').hidden = true;
+      $('filePicker').focus();
+      renderPilihan('');
+    });
+
+    $('fileToggle').addEventListener('mousedown', (e) => e.preventDefault());
+    $('fileToggle').addEventListener('click', () => {
+      if (panelTerbuka()) { tutupPanel(); $('filePicker').blur(); }
+      else { $('filePicker').focus(); bukaPanel(); }
+    });
+
+    $('filePrev').addEventListener('click', () => geserDokumen(-1));
+    $('fileNext').addEventListener('click', () => geserDokumen(1));
+
+    // Klik di luar pemilih -> tutup
+    document.addEventListener('pointerdown', (e) => {
+      if (panelTerbuka() && !$('fileCombo').contains(e.target)) { tutupPanel(); $('filePicker').blur(); }
     });
 
     // Menu mobile
