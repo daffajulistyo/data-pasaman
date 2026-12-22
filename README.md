@@ -3,28 +3,60 @@
 Halaman statis yang menampilkan data dari portal
 [data.pasamankab.go.id](https://data.pasamankab.go.id/).
 
-Dataset yang ditampilkan: **data-testing-publik**
-([resource `cd192142-…`](https://data.pasamankab.go.id/dataset/data-testing-publik/resource/cd192142-c20b-4137-8389-19d9967279e3))
+Dataset yang ditampilkan:
+
+| Dataset | Dokumen | Format |
+|---|---|---|
+| `data-testing-publik` | Data Testing.xlsx | XLSX |
+| `jumlah-permohonan-informasi-publik-testing` | Jumlah Permohonan Informasi Publik.csv | CSV |
 
 ## Cara kerja
 
 ```
-package_show          →  daftar dokumen (resource) dalam dataset
-datastore_search      →  isi tabel dokumen terpilih
+package_show       →  daftar dokumen (resource) dari tiap dataset
+datastore_search   →  isi tabel dokumen terpilih
 ```
 
 Semua data diambil **langsung dari API**, tidak ada yang disalin manual.
 
-### Dokumen baru otomatis muncul
+### Format file tidak berpengaruh
 
-Kalau admin portal menambahkan dokumen baru ke dataset
-`data-testing-publik`, halaman ini otomatis menampilkannya:
+**Excel dan CSV sama-sama bisa tampil.** Yang menentukan adalah
+`datastore_active` pada resource tersebut. Kalau true, isinya bisa dibaca
+lewat API `datastore_search` dan ditampilkan sebagai tabel. Kalau false,
+dokumen itu tidak ditampilkan.
 
-- 1 dokumen → tabel langsung tampil
-- \>1 dokumen → muncul dropdown **"Pilih dokumen"**
-- Dokumen yang belum diindeks sebagai tabel → diberi pesan jelas
+Saat ini di seluruh portal hanya **2 resource** yang punya datastore aktif
+— keduanya sudah tampil di halaman ini.
 
-**Tidak perlu mengubah kode apa pun.**
+### Menambah dokumen baru
+
+Ada dua cara, keduanya **tanpa mengubah logika kode**:
+
+1. **Dokumen baru di dataset yang sudah terdaftar** → otomatis muncul.
+2. **Dataset baru** → tambahkan satu baris di `DATASET_IDS`:
+
+```js
+const DATASET_IDS = [
+  'data-testing-publik',
+  'jumlah-permohonan-informasi-publik-testing',
+  'nama-dataset-baru',   // tambahkan di sini
+];
+```
+
+Hanya resource dengan `datastore_active: true` yang akan tampil.
+
+### Pembersihan baris otomatis
+
+File yang di-upload dari Excel/CSV sering membawa sisa header dan catatan
+ke datastore. Baris seperti ini dibuang otomatis:
+
+- Baris nomor kolom: `(1) (2) (3)`
+- Baris kosong
+- Baris catatan di bawah tabel (`Sumber:`, `Metadata`, `Konsep :`, `Satuan :`, …)
+
+Dikenali dari cirinya: hanya kolom pertama yang terisi, kolom isi lain kosong.
+Baris data sungguhan selalu mengisi lebih dari satu kolom.
 
 ### Kenapa JSONP, bukan `fetch`?
 
@@ -58,16 +90,6 @@ tidak ada proxy, tidak ada environment variable.
 - ✅ `http://localhost:8000` (origin lain)
 - ✅ `file://` (origin `null`)
 - ✅ tanpa permintaan ke `/proxy` — murni JSONP
-
-## Mengganti dataset
-
-Ubah satu baris di dalam `<script>`:
-
-```js
-const DATASET_ID = 'data-testing-publik';
-```
-
-Semua dokumen di dalam dataset itu akan otomatis terdeteksi.
 
 ## Struktur
 

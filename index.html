@@ -335,11 +335,15 @@
 
     /* ==================================================================
        KONFIGURASI
-       Cukup ubah DATASET_ID kalau mau menampilkan dataset lain.
-       Semua resource/dokumen di dalam dataset itu otomatis terdeteksi.
+       Tambahkan nama dataset di sini kalau mau menampilkan dataset lain.
+       Yang tampil hanya resource yang punya datastore aktif (bisa dibaca
+       lewat API datastore_search) — Excel maupun CSV sama saja.
        ================================================================== */
-    const DATASET_ID = 'data-testing-publik';
-    const API_BASE   = 'https://data.pasamankab.go.id/api/3/action';
+    const DATASET_IDS = [
+      'data-testing-publik',                        // Data Testing.xlsx
+      'jumlah-permohonan-informasi-publik-testing', // Jumlah Permohonan Informasi Publik.csv
+    ];
+    const API_BASE = 'https://data.pasamankab.go.id/api/3/action';
 
     /* ==================== HELPER: JSONP ====================
        Portal CKAN ini tidak mengirim header CORS, jadi fetch() akan
@@ -426,52 +430,67 @@
     /* ==================================================================
        1. AMBIL DATASET + DETEKSI DOKUMEN (resource)
        package_show -> { title, organization, resources: [...] }
-       Dokumen baru yang ditambahkan di portal akan langsung terdeteksi.
+       Dokumen baru yang ditambahkan di portal akan langsung terdeteksi,
+       asalkan resource-nya punya datastore aktif.
        ================================================================== */
     async function muatDataset() {
-      const status = $('dataStatus');
       setStatus('Memuat data…', 'loading');
 
       try {
-        const res = await jsonp(`${API_BASE}/package_show?id=${encodeURIComponent(DATASET_ID)}`);
-        if (!res || !res.success || !res.result) throw new Error('Respons API tidak valid.');
+        // Ambil semua dataset terdaftar secara paralel
+        const hasil = await Promise.all(
+          DATASET_IDS.map((id) =>
+            jsonp(`${API_BASE}/package_show?id=${encodeURIComponent(id)}`).catch(() => null)
+          )
+        );
 
-        const ds = res.result;
+        // Gabungkan resource dari semua dataset; hanya simpan yang
+        // punya datastore aktif, karena hanya itu yang bisa ditampilkan
+        // sebagai tabel (format file tidak berpengaruh: XLSX, CSV, dsb.).
+        DAFTAR_DOKUMEN = [];
+        const organisasi = new Set();
 
-        // Judul & organisasi
-        $('dsJudul').textContent = ds.title || ds.name || 'Tanpa judul';
-        const org = ds.organization;
-        const namaOrg = !org ? '' : (typeof org === 'string' ? org : (org.title || org.name || ''));
-        $('dsOrg').textContent = namaOrg || '—';
+        hasil.forEach((res) => {
+          const ds = res && res.success ? res.result : null;
+          if (!ds) return;
 
-        // Kumpulkan dokumen (resource). Hanya yang punya datastore aktif
-        // yang bisa ditampilkan isinya sebagai tabel.
-        DAFTAR_DOKUMEN = (ds.resources || []).map((r) => ({
-          id: r.id,
-          nama: r.name || '(tanpa nama)',
-          format: (r.format || '').toUpperCase(),
-          url: r.url || '',
-          ukuran: r.size || 0,
-          diperbarui: r.last_modified || ds.metadata_modified || '',
-          datastore: r.datastore_active === true,
-        }));
+          const org = ds.organization;
+          const namaOrg = !org ? '' : (typeof org === 'string' ? org : (org.title || org.name || ''));
+          if (namaOrg) organisasi.add(namaOrg.trim());
 
+          (ds.resources || []).forEach((r) => {
+            if (r.datastore_active !== true) return; // belum bisa dibaca via API
+            DAFTAR_DOKUMEN.push({
+              id: r.id,
+              nama: r.name || '(tanpa nama)',
+              format: (r.format || '').toUpperCase(),
+              url: r.url || '',
+              ukuran: r.size || 0,
+              diperbarui: r.last_modified || ds.metadata_modified || '',
+              dataset: ds.title || ds.name || '',
+            });
+          });
+        });
+
+        // Urutkan supaya Excel dan CSV berurutan rapi
+        DAFTAR_DOKUMEN.sort((a, b) => a.dataset.localeCompare(b.dataset, 'id'));
+
+        $('dsJudul').textContent = 'Data Publik Kabupaten Pasaman';
+        $('dsOrg').textContent = organisasi.size ? [...organisasi].join(' · ') : '—';
         $('statFile').textContent = DAFTAR_DOKUMEN.length;
 
         if (!DAFTAR_DOKUMEN.length) {
-          throw new Error('Dataset ini belum punya dokumen.');
+          throw new Error('Belum ada dokumen yang bisa dibaca lewat API.');
         }
 
-        // Kalau lebih dari satu dokumen -> tampilkan pemilih
+        // Tampilkan pemilih hanya kalau ada lebih dari satu dokumen
         if (DAFTAR_DOKUMEN.length > 1) {
           isiPemilihDokumen();
         } else {
           $('fileBar').classList.add('hidden');
         }
 
-        // Tampilkan dokumen pertama yang bisa dibaca (datastore aktif)
-        const pertama = DAFTAR_DOKUMEN.find((d) => d.datastore) || DAFTAR_DOKUMEN[0];
-        await tampilkanDokumen(pertama.id);
+        await tampilkanDokumen(DAFTAR_DOKUMEN[0].id);
 
       } catch (e) {
         setStatus('Gagal memuat', 'error');
@@ -482,7 +501,8 @@
     function isiPemilihDokumen() {
       const picker = $('filePicker');
       picker.innerHTML = DAFTAR_DOKUMEN.map((d) => {
-        const label = `${d.nama}${d.format ? ' (' + d.format + ')' : ''}`;
+        const format = d.format ? ` (${d.format})` : '';
+        const label = `${d.nama}${format} — ${d.dataset}`;
         return `<option value="${esc(d.id)}">${esc(label)}</option>`;
       }).join('');
       $('fileBar').classList.remove('hidden');
@@ -512,19 +532,6 @@
         return;
       }
 
-      // Dokumen tanpa datastore (mis. PDF / XLSX yang belum di-index)
-      if (!info.datastore) {
-        head.innerHTML = '';
-        body.innerHTML = '';
-        $('dataMeta').classList.add('hidden');
-        setStatus('Tidak bisa ditampilkan', 'error');
-        tampilkanError(
-          `Dokumen "${info.nama}" belum diindeks sebagai tabel di portal, jadi isinya ` +
-          `belum bisa ditampilkan di sini. Silakan unduh filenya di portal.`
-        );
-        return;
-      }
-
       try {
         const res = await jsonp(
           `${API_BASE}/datastore_search?resource_id=${encodeURIComponent(resourceId)}&limit=1000`
@@ -537,8 +544,8 @@
 
         renderTabel(fields, records, total, info);
 
-        // Statistik hero
-        $('statBaris').textContent = total;
+        // Statistik hero: ambil angka dari tabel yang benar-benar tampil
+        $('statBaris').textContent = document.querySelectorAll('#dataBody tr').length;
         $('statKolom').textContent = fields.length;
 
         setStatus('Data terbaru ✓', 'ok');
@@ -563,6 +570,25 @@
         body.innerHTML = `<tr><td class="p-6 text-center text-slate-400">Dokumen ini tidak punya kolom.</td></tr>`;
         return;
       }
+
+      // Buang baris sisa header Excel yang ikut ter-import ke datastore,
+      // mis. No="(1)" Uraian="(2)" Jumlah="(3)". Baris seperti ini bukan data.
+      records = records.filter((r) => {
+        const terisi = fields
+          .map((f) => bersihTeks(r[f]))
+          .filter((v) => v !== '');
+        if (!terisi.length) return false; // baris kosong
+        return !terisi.every((v) => /^\(\d+\)$/.test(v));
+      });
+
+      // Buang baris catatan/metadata di bawah tabel (Sumber:, Metadata, Konsep :, ...).
+      // Ciri khasnya: hanya kolom pertama yang terisi, kolom isi lainnya kosong —
+      // sedangkan baris data sungguhan mengisi lebih dari satu kolom.
+      const jumlah = records.map(
+        (r) => fields.filter((f) => bersihTeks(r[f]) !== '').length
+      );
+      const jumlahTerbanyak = Math.max(0, ...jumlah);
+      records = records.filter((r, i) => jumlah[i] >= Math.min(2, jumlahTerbanyak));
 
       // Kolom nomor: nama "No"/"No."/"nomor"
       const kolomNo = fields
@@ -610,7 +636,7 @@
       // Meta info
       const meta = $('dataMeta');
       const bagian = [
-        `<span>Baris data: <strong class="num text-slate-900">${total}</strong></span>`,
+        `<span>Baris data: <strong class="num text-slate-900">${records.length}</strong></span>`,
         `<span>Kolom: <strong class="num text-slate-900">${fields.length}</strong></span>`,
       ];
       if (info && info.diperbarui) {
@@ -628,7 +654,7 @@
       // Catatan kalau data terpotong
       const note = $('dataNote');
       if (records.length < total) {
-        note.textContent = `Menampilkan ${records.length} dari ${total} baris.`;
+        note.textContent = `Menampilkan ${records.length} dari total ${total} baris sumber.`;
         note.classList.remove('hidden');
       } else {
         note.classList.add('hidden');
